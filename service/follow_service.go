@@ -63,10 +63,15 @@ func (s *FollowService) FollowUser(followingID, followerID int64) error {
 		tx.Rollback()
 		return notifyErr
 	}
-	outboxErr := s.outbox.AddProcess(tx, "follow", followerID, followingID)
-	if outboxErr != nil {
+	outboxRedisErr := s.outbox.AddProcess(tx, "redis", followerID, followingID)
+	if outboxRedisErr != nil {
 		tx.Rollback()
-		return outboxErr
+		return outboxRedisErr
+	}
+	outboxEmailErr := s.outbox.AddProcess(tx, "email", followerID, followingID)
+	if outboxEmailErr != nil {
+		tx.Rollback()
+		return outboxEmailErr
 	}
 	return tx.Commit()
 

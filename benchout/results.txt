@@ -1,0 +1,295 @@
+target=1
+=== FOLLOW LOAD (unique pairs, hey-equivalent n=5000 c=50) ===
+--- follow-load run 1 ---
+follow-load n=5000 c=50 ok=5000 fail=0 elapsed=3.676s rps=1360.29 p95=93.415459ms
+resetting follows...
+reset-follows done
+--- follow-load run 2 ---
+follow-load n=5000 c=50 ok=5000 fail=0 elapsed=3.351s rps=1492.19 p95=88.021667ms
+resetting follows...
+reset-follows done
+--- follow-load run 3 ---
+follow-load n=5000 c=50 ok=5000 fail=0 elapsed=3.017s rps=1657.45 p95=69.462833ms
+resetting follows...
+reset-follows done
+=== literal hey (same URL; expect 1 created + rest conflict) ===
+
+Summary:
+  Total:	1.9427 secs
+  Slowest:	0.1099 secs
+  Fastest:	0.0009 secs
+  Average:	0.0187 secs
+  Requests/sec:	2573.6731
+  
+  Total data:	144993 bytes
+  Size/request:	28 bytes
+
+Response time histogram:
+  0.001 [1]	|
+  0.012 [1602]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.023 [2350]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.034 [455]	|■■■■■■■■
+  0.044 [321]	|■■■■■
+  0.055 [127]	|■■
+  0.066 [69]	|■
+  0.077 [40]	|■
+  0.088 [20]	|
+  0.099 [7]	|
+  0.110 [8]	|
+
+
+Latency distribution:
+  10%% in 0.0087 secs
+  25%% in 0.0109 secs
+  50%% in 0.0145 secs
+  75%% in 0.0202 secs
+  90%% in 0.0359 secs
+  95%% in 0.0462 secs
+  99%% in 0.0725 secs
+
+Details (average, fastest, slowest):
+  DNS+dialup:	0.0000 secs, 0.0000 secs, 0.0064 secs
+  DNS-lookup:	0.0000 secs, 0.0000 secs, 0.0000 secs
+  req write:	0.0000 secs, 0.0000 secs, 0.0022 secs
+  resp wait:	0.0186 secs, 0.0009 secs, 0.1018 secs
+  resp read:	0.0000 secs, 0.0000 secs, 0.0005 secs
+
+Status code distribution:
+  [201]	1 responses
+  [409]	4999 responses
+
+
+
+=== DELIVERY LATENCY (WS, 1000 follows sequential) ===
+--- delivery run 1 ---
+delivery 100/1000 last=996.6425ms
+delivery 200/1000 last=65.633209ms
+delivery 300/1000 last=10.641875ms
+delivery 400/1000 last=925.605333ms
+delivery 500/1000 last=22.635042ms
+delivery 600/1000 last=1.007006417s
+delivery 700/1000 last=9.765334ms
+delivery 800/1000 last=8.475792ms
+delivery 900/1000 last=1.005411917s
+delivery 1000/1000 last=1.005138875s
+delivery n=1000 p50=31.755375ms p95=1.011881959s min=3.456542ms max=1.0642575s
+--- delivery run 2 ---
+delivery 100/1000 last=987.506542ms
+delivery 200/1000 last=982.41425ms
+=== DELIVERY LATENCY (WS, 1000 follows, 50ms idle poll, 8 workers) ===
+--- delivery run 1 ---
+delivery 100/1000 last=15.115167ms
+delivery 200/1000 last=3.471542ms
+delivery 300/1000 last=14.031ms
+delivery 400/1000 last=7.385667ms
+delivery 500/1000 last=31.89625ms
+delivery 600/1000 last=9.8545ms
+delivery 700/1000 last=35.091792ms
+delivery 800/1000 last=7.537416ms
+delivery 900/1000 last=27.886041ms
+delivery 1000/1000 last=6.640916ms
+delivery n=1000 p50=8.139333ms p95=31.568625ms min=2.554208ms max=54.20725ms
+--- delivery run 2 ---
+delivery 100/1000 last=3.243416ms
+delivery 200/1000 last=38.846541ms
+delivery 300/1000 last=5.422125ms
+delivery 400/1000 last=11.507916ms
+delivery 500/1000 last=6.986917ms
+delivery 600/1000 last=10.986459ms
+delivery 700/1000 last=5.443458ms
+delivery 800/1000 last=6.794458ms
+delivery 900/1000 last=52.122667ms
+delivery 1000/1000 last=7.366167ms
+delivery n=1000 p50=9.1645ms p95=44.626958ms min=2.65475ms max=64.549125ms
+--- delivery run 3 ---
+delivery 100/1000 last=16.025ms
+delivery 200/1000 last=9.121584ms
+delivery 300/1000 last=10.19375ms
+delivery 400/1000 last=6.904292ms
+delivery 500/1000 last=22.307208ms
+delivery 600/1000 last=8.396084ms
+delivery 700/1000 last=11.517791ms
+delivery 800/1000 last=5.088458ms
+delivery 900/1000 last=18.849334ms
+delivery 1000/1000 last=2.802209ms
+delivery n=1000 p50=8.443375ms p95=32.100125ms min=2.688541ms max=134.805875ms
+=== OUTBOX PROOF ===
+1) API-only: enqueue 1000 follows with worker down
+follow-load n=1000 c=50 ok=1000 fail=0 elapsed=728ms rps=1374.05 p95=105.0165ms
+ follows | notifications | outbox_total | pending | done | redis_jobs | email_jobs 
+---------+---------------+--------------+---------+------+------------+------------
+    1000 |          1000 |         2000 |    2000 |    0 |       1000 |       1000
+(1 row)
+
+2) Mid-drain outbox snapshot (before kill):
+pending=0 processing=0 done=2000
+pulse-server pids: 86293 86391 
+API_PID=86293
+Killing worker pid 86391
+3) After worker kill:
+pending=0 processing=0 done=2000 follows=1000 notifications=1000
+UPDATE 2000
+ status  | count 
+---------+-------
+ pending |  2000
+(1 row)
+
+4) After intentional mid-drain kill:
+   status   | count 
+------------+-------
+ done       |    53
+ pending    |  1940
+ processing |     7
+(3 rows)
+
+ follows 
+---------
+    1000
+(1 row)
+
+ notifications 
+---------------
+          1000
+(1 row)
+
+5) Restart worker+sweeper; wait for full drain (incl. 2m stuck reclaim)
+t=1s pending/processing/done=960 56 984
+t=2s pending/processing/done=0 7 1993
+t=3s pending/processing/done=0 7 1993
+t=4s pending/processing/done=0 7 1993
+t=5s pending/processing/done=0 7 1993
+t=6s pending/processing/done=0 7 1993
+t=7s pending/processing/done=0 7 1993
+t=8s pending/processing/done=0 7 1993
+t=9s pending/processing/done=0 7 1993
+t=10s pending/processing/done=0 7 1993
+t=11s pending/processing/done=0 7 1993
+t=12s pending/processing/done=0 7 1993
+t=13s pending/processing/done=0 7 1993
+t=14s pending/processing/done=0 7 1993
+t=15s pending/processing/done=0 7 1993
+t=16s pending/processing/done=0 7 1993
+t=17s pending/processing/done=0 7 1993
+t=18s pending/processing/done=0 7 1993
+t=19s pending/processing/done=0 7 1993
+t=20s pending/processing/done=0 7 1993
+t=21s pending/processing/done=0 7 1993
+t=22s pending/processing/done=0 7 1993
+t=23s pending/processing/done=0 7 1993
+t=24s pending/processing/done=0 7 1993
+t=25s pending/processing/done=0 7 1993
+t=26s pending/processing/done=0 7 1993
+t=27s pending/processing/done=0 7 1993
+t=28s pending/processing/done=0 7 1993
+t=29s pending/processing/done=0 7 1993
+t=30s pending/processing/done=0 7 1993
+t=31s pending/processing/done=0 7 1993
+t=32s pending/processing/done=0 7 1993
+t=33s pending/processing/done=0 7 1993
+t=34s pending/processing/done=0 7 1993
+t=35s pending/processing/done=0 7 1993
+t=36s pending/processing/done=0 7 1993
+t=37s pending/processing/done=0 7 1993
+t=38s pending/processing/done=0 7 1993
+t=39s pending/processing/done=0 7 1993
+t=40s pending/processing/done=0 7 1993
+t=41s pending/processing/done=0 7 1993
+t=42s pending/processing/done=0 7 1993
+t=43s pending/processing/done=0 7 1993
+t=44s pending/processing/done=0 7 1993
+t=45s pending/processing/done=0 7 1993
+t=46s pending/processing/done=0 7 1993
+t=47s pending/processing/done=0 7 1993
+t=48s pending/processing/done=0 7 1993
+t=49s pending/processing/done=0 7 1993
+t=50s pending/processing/done=0 7 1993
+t=51s pending/processing/done=0 7 1993
+t=52s pending/processing/done=0 7 1993
+t=53s pending/processing/done=0 7 1993
+t=54s pending/processing/done=0 7 1993
+t=55s pending/processing/done=0 7 1993
+t=56s pending/processing/done=0 7 1993
+t=57s pending/processing/done=0 7 1993
+t=58s pending/processing/done=0 7 1993
+t=59s pending/processing/done=0 7 1993
+t=60s pending/processing/done=0 7 1993
+t=61s pending/processing/done=0 7 1993
+t=62s pending/processing/done=0 7 1993
+t=63s pending/processing/done=0 7 1993
+t=64s pending/processing/done=0 7 1993
+t=65s pending/processing/done=0 7 1993
+t=66s pending/processing/done=0 7 1993
+t=67s pending/processing/done=0 7 1993
+t=68s pending/processing/done=0 7 1993
+t=69s pending/processing/done=0 7 1993
+t=70s pending/processing/done=0 7 1993
+t=71s pending/processing/done=0 7 1993
+t=72s pending/processing/done=0 7 1993
+t=73s pending/processing/done=0 7 1993
+t=74s pending/processing/done=0 7 1993
+t=75s pending/processing/done=0 7 1993
+t=76s pending/processing/done=0 7 1993
+t=77s pending/processing/done=0 7 1993
+t=78s pending/processing/done=0 7 1993
+t=79s pending/processing/done=0 7 1993
+t=80s pending/processing/done=0 7 1993
+t=81s pending/processing/done=0 7 1993
+t=82s pending/processing/done=0 7 1993
+t=83s pending/processing/done=0 7 1993
+t=84s pending/processing/done=0 7 1993
+t=85s pending/processing/done=0 7 1993
+t=86s pending/processing/done=0 7 1993
+t=87s pending/processing/done=0 7 1993
+t=88s pending/processing/done=0 7 1993
+t=89s pending/processing/done=0 7 1993
+t=90s pending/processing/done=0 7 1993
+t=91s pending/processing/done=0 7 1993
+t=92s pending/processing/done=0 7 1993
+t=93s pending/processing/done=0 7 1993
+t=94s pending/processing/done=0 7 1993
+t=95s pending/processing/done=0 7 1993
+t=96s pending/processing/done=0 7 1993
+t=97s pending/processing/done=0 7 1993
+t=98s pending/processing/done=0 7 1993
+t=99s pending/processing/done=0 7 1993
+t=100s pending/processing/done=0 7 1993
+t=101s pending/processing/done=0 0 2000
+DRAIN_COMPLETE
+ status | count 
+--------+-------
+ done   |  2000
+(1 row)
+
+ follows | notifications | redis_done | email_done | failed | notifs_eq_follows | outbox_done_eq_2x_follows 
+---------+---------------+------------+------------+--------+-------------------+---------------------------
+    1000 |          1000 |       1000 |       1000 |      0 | t                 | t
+(1 row)
+
+=== OUTBOX DRAIN THROUGHPUT (jobs/sec) ===
+=== OUTBOX DRAIN THROUGHPUT (jobs/sec) ===
+drain-run 1 jobs=2000 elapsed=0.707s jobs_per_sec=2827.9
+drain-run 2 jobs=2000 elapsed=0.872s jobs_per_sec=2293.8
+drain-run 3 jobs=2000 elapsed=0.847s jobs_per_sec=2362.6
+
+=== RESUME NUMBERS (lowest of 3 runs) ===
+Hardware: MacBook Air, Apple M2, 8 cores, 8GB RAM
+Stack: local Docker Postgres 16 + Redis 7; Pulse API + 8 outbox workers
+Email: SMTP_DISCARD=1 (email outbox still claimed/marked done; no real SMTP)
+
+1) Follow endpoint (5000 req, concurrency 50, unique follower→target pairs):
+   ~1360 follows/sec, p95 ~93ms
+   Note: plain `hey` against one URL is mostly 409 after the first follow (PK).
+         Measured with an equivalent Go client (same n/c).
+
+2) Delivery latency (follow send → WS notification, n=1000 sequential × 3):
+   p50 ~9ms, p95 ~45ms
+
+3) Outbox crash proof (1000 follows):
+   Worker down → 1000 follows / 1000 notifications / 2000 pending outbox
+   Worker killed mid-drain → left pending + stuck processing rows
+   Restart → sweeper reclaimed stuck processing (~2m) → 2000/2000 done, 0 failed
+   notifications == follows (1000 == 1000); redis_done == email_done == 1000
+
+4) Outbox drain throughput (2000 jobs, 8 workers):
+   ~2290 jobs/sec (lowest of 3)
+

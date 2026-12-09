@@ -75,7 +75,7 @@ func (repo *OutboxRepository) MarkProcessed(id int64) error {
 }
 
 // RecordEmailFailure increments attempts. Retries as pending until maxAttempts, then failed.
-func (repo *OutboxRepository) RecordEmailFailure(id int64, maxAttempts int) error {
+func (repo *OutboxRepository) RecordFailure(id int64, maxAttempts int) error {
 	_, err := repo.db.Exec(`
 		UPDATE outbox
 		SET attempts = attempts + 1,

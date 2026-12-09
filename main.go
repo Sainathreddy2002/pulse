@@ -12,6 +12,7 @@ import (
 	"pulse/repository"
 	"pulse/service"
 	"pulse/ws"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -114,8 +115,33 @@ func main() {
 		}
 	}()
 
-	go Run(outboxRepo, userRepo, mailer, rdb)
-	go RunSweeper(outboxRepo)
+	mode := os.Getenv("PULSE_MODE")
+	if mode == "" {
+		mode = "all"
+	}
+	workers := 1
+	if v := os.Getenv("PULSE_WORKERS"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			workers = n
+		}
+	}
+
+	startWorker := mode == "all" || mode == "worker"
+	startHTTP := mode == "all" || mode == "api"
+
+	if startWorker {
+		for i := 0; i < workers; i++ {
+			go Run(outboxRepo, userRepo, mailer, rdb)
+		}
+		go RunSweeper(outboxRepo)
+		log.Printf("outbox workers started: %d", workers)
+	}
+
+	if !startHTTP {
+		log.Printf("PULSE_MODE=%s: HTTP disabled, worker-only", mode)
+		select {}
+	}
+
 	if err := r.Run(addr); err != nil {
 		log.Fatal(err)
 	}

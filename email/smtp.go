@@ -43,6 +43,11 @@ func NewSenderFromEnv() (*Sender, error) {
 }
 
 func (s *Sender) Send(to, subject, body string) error {
+	// Bench / local sink: skip real SMTP when pointed at discard host.
+	if s.host == "discard" || os.Getenv("SMTP_DISCARD") == "1" {
+		return nil
+	}
+
 	addr := s.host + ":" + s.port
 	msg := strings.Join([]string{
 		"From: " + s.from,

@@ -11,7 +11,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-const maxEmailAttempts = 5
+const maxAttempts = 5
 
 func Run(repo *repository.OutboxRepository, userRepo *repository.UserRepository, mailer *email.Sender, rdb *redis.Client) {
 	ctx := context.Background()
@@ -22,11 +22,16 @@ func Run(repo *repository.OutboxRepository, userRepo *repository.UserRepository,
 			time.Sleep(time.Second)
 			continue
 		}
+		if len(processes) == 0 {
+			time.Sleep(50 * time.Millisecond)
+			continue
+		}
+
 		for _, p := range processes {
 			follower, followerErr := userRepo.Me(p.CausedBy)
 			if followerErr != nil {
 				log.Println(followerErr)
-				if err := repo.RecordEmailFailure(p.ID, maxEmailAttempts); err != nil {
+				if err := repo.RecordFailure(p.ID, maxAttempts); err != nil {
 					log.Println(err)
 				}
 				continue
@@ -35,7 +40,7 @@ func Run(repo *repository.OutboxRepository, userRepo *repository.UserRepository,
 			recipient, recipientErr := userRepo.Me(p.ReceivedBy)
 			if recipientErr != nil {
 				log.Println(recipientErr)
-				if err := repo.RecordEmailFailure(p.ID, maxEmailAttempts); err != nil {
+				if err := repo.RecordFailure(p.ID, maxAttempts); err != nil {
 					log.Println(err)
 				}
 				continue
@@ -46,17 +51,25 @@ func Run(repo *repository.OutboxRepository, userRepo *repository.UserRepository,
 				"userId": p.ReceivedBy,
 				"body":   msg,
 			})
-			if err := rdb.Publish(ctx, "pulse:notify", payload).Err(); err != nil {
-				log.Println(err)
-			}
-
-			subject := "New follower on Pulse"
-			body := msg + "\n\n— Pulse"
-			if err := mailer.Send(recipient.Email, subject, body); err != nil {
-				log.Println("email send failed:", err)
-				if err := repo.RecordEmailFailure(p.ID, maxEmailAttempts); err != nil {
-					log.Println(err)
+			if p.Type == "redis" {
+				if err := rdb.Publish(ctx, "pulse:notify", payload).Err(); err != nil {
+					if err := repo.RecordFailure(p.ID, maxAttempts); err != nil {
+						log.Println(err)
+					}
+					continue
 				}
+			} else if p.Type == "email" {
+
+				subject := "New follower on Pulse"
+				body := msg + "\n\n— Pulse"
+				if err := mailer.Send(recipient.Email, subject, body); err != nil {
+					log.Println("email send failed:", err)
+					if err := repo.RecordFailure(p.ID, maxAttempts); err != nil {
+						log.Println(err)
+					}
+					continue
+				}
+			} else {
 				continue
 			}
 
@@ -64,6 +77,5 @@ func Run(repo *repository.OutboxRepository, userRepo *repository.UserRepository,
 				log.Println(err)
 			}
 		}
-		time.Sleep(time.Second)
 	}
 }
