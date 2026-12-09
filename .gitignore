@@ -24,3 +24,7 @@ vendor/
 coverage.*
 *.log
 tmp/
+
+# Bench artifacts with tokens
+benchout/*.json
+!benchout/results.txt

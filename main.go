@@ -28,7 +28,10 @@ type NotifyMsg struct {
 
 func main() {
 	if err := godotenv.Load(".env.dev"); err != nil {
-		log.Fatal("error loading .env.dev")
+		if err2 := godotenv.Load(".env.example"); err2 != nil {
+			log.Fatal("error loading .env.dev (copy .env.example to .env.dev for local overrides)")
+		}
+		log.Println("loaded .env.example; copy it to .env.dev for local secrets")
 	}
 
 	dsn := os.Getenv("DATABASE_URL")
